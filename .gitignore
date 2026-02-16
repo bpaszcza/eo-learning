@@ -34,3 +34,10 @@ desktop.ini
 # IDE
 .vscode/
 .idea/
+
+# Pytest
+.pytest_cache/
+tests/outputs/*.png
+tests/outputs/*.tiff
+tests/outputs/*.html
+# (keep tests/outputs/.gitkeep so the directory is tracked)
