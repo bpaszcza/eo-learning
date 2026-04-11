@@ -1,11 +1,23 @@
 # Data directories (too large for git)
 data/
 
-# Model weights
+# Model weights (root and subfolders)
 models/*.pt
 models/*.pth
 models/*.onnx
 models/*.weights
+models/**/*.pt
+models/**/*.pth
+
+# Diagnostic / scratch scripts (prefixed with _)
+_check_*.py
+_run_*.py
+run_tests.bat
+
+# Notebook artefacts
+notebooks/*.pt
+notebooks/*.executed.ipynb
+notebooks/Untitled.ipynb
 
 # Python artifacts
 __pycache__/
@@ -41,3 +53,6 @@ tests/outputs/*.png
 tests/outputs/*.tiff
 tests/outputs/*.html
 # (keep tests/outputs/.gitkeep so the directory is tracked)
+
+#claude
+.claude/
