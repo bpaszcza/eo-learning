@@ -20,6 +20,7 @@ import pytest
 import numpy as np
 from pathlib import Path
 import sys
+import os
 
 # ---------------------------------------------------------------------------
 # Ensure the project root is on sys.path so that 'utils' is importable.
@@ -28,6 +29,45 @@ import sys
 PROJECT_ROOT = Path(__file__).parent.parent   # eo-learning/
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+
+# ---------------------------------------------------------------------------
+# Fix PyTorch DLL loading on Windows (git-bash / non-activated-conda context)
+# ---------------------------------------------------------------------------
+# PyTorch's torch\__init__.py uses LoadLibraryExW with
+# LOAD_LIBRARY_SEARCH_DEFAULT_DIRS flag, which ignores PATH but respects
+# directories added via os.add_dll_directory().  We must also suppress the
+# OpenMP duplicate-init error that arises when both conda's and torch's
+# OpenMP runtimes are found on the DLL search path.
+#
+# This block runs at conftest import time — before any test or fixture
+# attempts to import torch/ultralytics.
+if sys.platform == 'win32':
+    import ctypes
+    os.environ['KMP_DUPLICATE_LIB_OK'] = 'TRUE'
+    EO_ENV = Path(r'C:\Users\user\.conda\envs\eo')
+    _torch_lib = EO_ENV / 'Lib' / 'site-packages' / 'torch' / 'lib'
+    _dll_dirs = [_torch_lib, EO_ENV, EO_ENV / 'Library' / 'bin', EO_ENV / 'DLLs']
+    if hasattr(os, 'add_dll_directory'):
+        for d in _dll_dirs:
+            if d.exists():
+                os.add_dll_directory(str(d))
+    # Prepend to PATH for LoadLibraryW fallback
+    _extra = ';'.join(str(d) for d in _dll_dirs if d.exists())
+    os.environ['PATH'] = _extra + ';' + os.environ.get('PATH', '')
+    # Pre-load torch DLLs via ctypes before torch.__init__ tries LoadLibraryExW.
+    # Loading them with ctypes.CDLL first makes them available in the process,
+    # so torch's subsequent LoadLibraryExW finds them already loaded.
+    # fbgemm.dll must come after c10.dll (it depends on c10) but before
+    # torch_cpu.dll (which depends on fbgemm); missing it causes WinError 127.
+    for _dll_name in ['c10.dll', 'fbgemm.dll', 'torch_cpu.dll',
+                       'torch_global_deps.dll', 'torch.dll',
+                       'uv.dll', 'shm.dll', 'torch_python.dll']:
+        _dll_path = _torch_lib / _dll_name
+        if _dll_path.exists():
+            try:
+                ctypes.CDLL(str(_dll_path))
+            except OSError:
+                pass  # Non-critical — torch will try again itself
 
 # ---------------------------------------------------------------------------
 # Constants — scene directory and filename prefix

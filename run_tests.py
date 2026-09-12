@@ -52,6 +52,7 @@ env['PATH'] = (
     f'{EO_ENV}\\Library\\bin;'
     f'{EO_ENV}\\Scripts;'
     f'{EO_ENV}\\Library\\mingw-w64\\bin;'
+    f'{EO_ENV}\\Lib\\site-packages\\torch\\lib;'
     + env.get('PATH', '')
 )
 env['PYTHONPATH'] = str(PROJECT_ROOT)

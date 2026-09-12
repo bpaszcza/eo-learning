@@ -114,6 +114,7 @@ def s2_composite(name: str) -> Path:
 | 3 | `03_training_yolo.ipynb`, `05_airfield_temporal.ipynb` | DIOR fine-tuning + fMoW temporal analysis | YOLOv8n fine-tuned on DIOR ship class (30 epochs); fMoW airport temporal grid for top-3 revisit locations |
 | 4 | `08_sahi_detection.ipynb`, `09_resolution_degradation.ipynb` | SAHI sliced detection + resolution degradation study | Manual OBB slice-merge pipeline (SAHI 0.11.x incompatible with OBB); GSD-detection chart across 4 resolutions |
 | 5 | `04_sam_comparison.ipynb`, `05_airfield_temporal.ipynb` (extended) | SAM vs YOLO + fMoW aircraft detection + pixel change detection | LangSAM zero-shot on Sentinel-2 port crop; tiled OBB detection on fMoW airport (32→98 aircraft 2008→2013); pixel diff change mask |
+| 7 | `07_sensor_comparison.ipynb` | EO sensor physics + full image chain | 230 mm @ 510 km → 1.22 m optical cutoff period; design point 1.0 m GSD (Q=1.22); jitter costs more NIIRS than glass buys |
 
 **Week 3 detail:**
 - `03_training_yolo.ipynb`: Download DIOR → parse VOC XML → convert ship class to YOLO format (80/20 split, background negatives) → train YOLOv8n 30 epochs → loss curves, confusion matrix, 10 sample predictions. Model saved to `models/dior_ship_yolov8n/`.
@@ -136,13 +137,24 @@ def s2_composite(name: str) -> Path:
 
 ---
 
+**Week 7 detail:**
+- `07_sensor_comparison.ipynb`: diffraction vs sampling limits → Q-factor regime analysis → interactive ipywidgets GSD calculator → 7-sensor comparison table (Sentinel-2, PlanetScope, SkySat, SPOT 6/7, Pléiades Neo, WorldView-3, ours) with computed Rayleigh / cutoff / Q / RER / NIIRS → 4-term MTF budget (diffraction × detector × smear × jitter) → radiometry & TDI/SNR model → full image-chain GSD sweep → aperture-vs-capability curve mapped onto Use Case A and B tasks.
+- Key numbers for our sensor (230 mm aperture, 510 km): optical cutoff period 1.22 m green / 1.88 m NIR; honest design band 0.61–1.22 m GSD; chosen design point **1.0 m** (Q = 1.22, F/12.2, 2.80 m focal, MTF@Nyquist 0.081, NIIRS-4 ≈ 3.6).
+- Headline finding: halving GSD to 0.5 m on the same telescope promises +0.95 NIIRS on a GSD-only argument and delivers +0.35 — 37 % of the promise — for 4× the data rate. Resolution is bought with aperture, not with pixels.
+- Second finding: letting LoS jitter drift 0.5 → 3 µrad costs 0.93 NIIRS; doubling the aperture buys 0.78. **The ADCS spec is a resolution spec.**
+- Sensor-shopping gotcha: native GSD ≠ product pixel size (SkySat 0.90 → 0.50 m, SPOT 2.0 → 1.5 m, PlanetScope 3.7 → 3.0 m). Always compare native.
+- New utils: `utils/sensor_functions.py` (22 pure functions: optics, sampling, orbit timing, 4-term MTF chain, numerically-integrated RER, radiometry/SNR, GIQE-4 & GIQE-5 NIIRS)
+- New tests: `tests/test_sensor_functions.py` (96 tests, all pass) — including "reality anchor" tests that pin the model against published WorldView-3 / Sentinel-2 / SkySat specs so a unit slip fails loudly.
+- Note: Week 6 (`06_sar_processing.ipynb`) is still a stub — SAR not yet started.
+
 ## Current Week Focus
 
 <!-- UPDATE THIS SECTION EACH WEEK -->
 
-**Week**: 5
-**Notebooks**: `04_sam_comparison.ipynb`, `05_airfield_temporal.ipynb` (extended)
-**Goal**: SAM vs YOLO comparison on Sentinel-2 port imagery; tiled OBB aircraft detection + pixel change detection on fMoW temporal pairs
-**Key results**: LangSAM working (3 Windows DLL bugs fixed); airport_14 (Afghanistan) shows 32→98 aircraft 2008–2013; pixel diff flags 73 % changed (dominated by illumination/sensor differences, not physical change)
-**Open questions**: How to separate true terrain change from radiometric noise? What does co-registration + histogram matching do to the changed-pixel %?
-**Resources**: [fMoW paper](https://arxiv.org/abs/1711.07846), [Segment Anything](https://arxiv.org/abs/2304.02643), [GroundingDINO](https://arxiv.org/abs/2303.05499)
+**Week**: 7
+**Notebooks**: `07_sensor_comparison.ipynb`
+**Goal**: Electro-optical sensor physics — what actually drives image quality, and what a 230 mm aperture at 510 km can and cannot do
+**Key results**: Optical cutoff period 1.22 m (green); design point 1.0 m GSD at Q = 1.22, NIIRS ≈ 3.6; the GSD-only argument over-promises by ~2.7× on this telescope; jitter is worth more NIIRS than glass
+**Open questions**: How does the empirical YOLO-vs-GSD curve from Week 4 line up against the GIQE NIIRS curve? Is the Week-5 73 %-changed-pixel result partly an MTF mismatch between acquisitions rather than illumination? Off-nadir GSD degradation couples the revisit and resolution columns — needs modelling.
+**Resources**: [CCRS Fundamentals of Remote Sensing](https://natural-resources.canada.ca/maps-tools-publications/satellite-imagery-air-photos/tutorial-fundamentals-remote-sensing), [GIQE-5 / GIQE-4 metre-form coefficients (ISPRS Annals IV-2/W5, 2019)](https://isprs-annals.copernicus.org/articles/IV-2-W5/493/2019/isprs-annals-IV-2-W5-493-2019.pdf), [eoPortal mission database](https://www.eoportal.org/satellite-missions)
+**Admin**: ESA Third Party Missions proposal for SkySat + PlanetScope access — to submit (Poland qualifies, free).

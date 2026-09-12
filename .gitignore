@@ -1,6 +1,18 @@
 # Data directories (too large for git)
 data/
 
+# Third-party training data downloaded from the web (DIOR, fMoW, Maxar, xView...)
+# Re-downloadable from source, so it never belongs in the repo.
+datasets/
+**/dior/
+**/fmow/
+**/xview/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
 # Model weights (root and subfolders)
 models/*.pt
 models/*.pth
@@ -8,6 +20,12 @@ models/*.onnx
 models/*.weights
 models/**/*.pt
 models/**/*.pth
+
+# Ultralytics training artefacts — regenerated on every run, ~0.5 MB each
+# (the PNG metric curves and results.csv are kept: they are the training record)
+models/**/*.jpg
+models/**/*.jpeg
+models/**/events.out.tfevents*
 
 # Diagnostic / scratch scripts (prefixed with _)
 _check_*.py
